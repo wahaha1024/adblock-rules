@@ -4,7 +4,7 @@
 # Upstream commit: c23335aab4ad
 # Append the entries below AFTER your own [mitm] hostname value (comma separated),
 # or remove them from an existing hostname list. Never let automation rewrite [mitm].
-# 最近更新: 2026-12-02T01:29:09Z
+# 最近更新: 2026-12-03T06:29:02Z
 # 本次新增: 0 条（删除 0 条）
 *.apple.com
 *.captcha-open-b.aliyuncs.com
