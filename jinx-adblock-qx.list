@@ -3,14 +3,15 @@
 # Merged source: fuck_apps_ad_sr (https://raw.githubusercontent.com/uxudjs/Shadowrocket/refs/heads/main/modules/fuck_apps_ad_sr.sgmodule)
 # Upstream commit: 39560ae1e016
 # Whitelist (direct) rules come first on purpose; QX matches top-down.
-# 最近更新: 2026-12-25T04:57:19Z
-# 本次新增: 0 条（删除 0 条）
+# 最近更新: 2026-12-25T13:13:11Z
+# 本次新增: 1 条（删除 0 条）
 # ==== WHITELIST (direct) ====
 host, 95516.com, direct
 host, ab.ke.com, direct
 host, achievement.dbankcloud.cn, direct
 host, acjs.aliyun.com, direct
 host, activity.m.duiba.com.cn, direct
+host, adcdownload.apple.com, direct
 host, alihealth.taobao.com, direct
 host, alipay.com, direct
 host, alipayobjects.com, direct

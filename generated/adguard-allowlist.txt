@@ -5,14 +5,15 @@
 # Exception rules (@@). Subscribe under Filters -> DNS allowlists -> Add allowlist.
 # AdGuard DNS filtering syntax (adblock style).
 # Exact hosts use |host^ (that host only); suffix/wildcard use ||pattern^.
-# 最近更新: 2026-12-25T04:57:19Z
-# 本次新增: 0 条（删除 0 条）
+# 最近更新: 2026-12-25T13:13:11Z
+# 本次新增: 1 条（删除 0 条）
 # ==== WHITELIST (direct) ====
 @@|95516.com^
 @@|ab.ke.com^
 @@|achievement.dbankcloud.cn^
 @@|acjs.aliyun.com^
 @@|activity.m.duiba.com.cn^
+@@|adcdownload.apple.com^
 @@|alihealth.taobao.com^
 @@|alipay.com^
 @@|alipayobjects.com^
