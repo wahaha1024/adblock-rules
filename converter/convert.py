@@ -33,6 +33,7 @@ CONFIG_PATH = os.path.join(ROOT, "config", "sources.json")
 OUT_DIR = os.path.join(ROOT, "generated")
 
 RAW_URL = "https://raw.githubusercontent.com/{repo}/{branch}/{path}"
+MIRROR_URL = "https://cdn.jsdelivr.net/gh/{repo}@{branch}/{path}"
 API_COMMIT = "https://api.github.com/repos/{repo}/commits/{branch}"
 
 URL_SCHEME_RE = re.compile(r"^https?://", re.I)
@@ -107,7 +108,16 @@ def load_sources(cfg, source_dir):
             with open(fp, "r", encoding="utf-8-sig", errors="replace") as f:
                 files[p] = f.read()
         else:
-            files[p] = fetch(RAW_URL.format(repo=repo, branch=branch, path=p))
+            # raw.githubusercontent intermittently fails/truncates in CI; fail over
+            # to the jsDelivr mirror of the same repo file before giving up
+            try:
+                files[p] = fetch(RAW_URL.format(repo=repo, branch=branch, path=p),
+                                 tries=2, timeout=15)
+            except Exception as e:  # noqa: BLE001 - mirror is the fallback
+                log("WARN upstream %s fetch failed (%s), trying mirror" % (p, e))
+                files[p] = fetch(MIRROR_URL.format(repo=repo, branch=branch, path=p),
+                                 tries=2, timeout=15)
+                log("upstream %s fetched via mirror" % p)
     return files
 
 
@@ -188,9 +198,17 @@ def load_extra_source(src):
     url = src.get("url")
     if url:
         try:
-            return fetch(url)
-        except Exception as e:  # noqa: BLE001 - fall back to cache, then skip
-            log("WARN extra source %s download failed (%s), trying local cache" % (src.get("name"), e))
+            return fetch(url, tries=2, timeout=15)
+        except Exception as e:  # noqa: BLE001 - mirror, then cache, then skip
+            log("WARN extra source %s download failed (%s), trying mirror" % (src.get("name"), e))
+            m = re.match(r"https://raw\.githubusercontent\.com/([^/]+/[^/]+)/(?:refs/heads/)?([^/]+)/(.+)", url)
+            if m:
+                try:
+                    return fetch(MIRROR_URL.format(repo=m.group(1), branch=m.group(2),
+                                                   path=m.group(3)), tries=2, timeout=15)
+                except Exception as e2:  # noqa: BLE001 - fall back to cache
+                    log("WARN extra source %s mirror failed (%s), trying local cache"
+                        % (src.get("name"), e2))
     if src.get("type") == "manual":
         path = os.path.join(ROOT, src.get("path", ""))
         if os.path.exists(path):
@@ -1008,7 +1026,13 @@ def main(argv=None):
         commit = args.commit or upstream_commit(repo, branch)
     log("upstream: %s@%s (commit %s)" % (repo, branch, commit))
 
-    files = load_sources(cfg, args.source_dir)
+    try:
+        files = load_sources(cfg, args.source_dir)
+    except Exception as e:  # noqa: BLE001 - upstream outage must not red the job
+        # both raw and mirror failed: keep the previously generated files as-is
+        # (workflow then sees no diff and stays green) instead of failing
+        log("WARN upstream download failed (%s); kept previous generated files" % e)
+        return 0
 
     wl, bl = new_bucket(), new_bucket()
     extra_bl_urls = []  # URL lines mixed into domain files, routed through the URL pipeline
